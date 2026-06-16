@@ -1,5 +1,5 @@
 import { Request, Response, Router } from "express";
-import { Post, Slide, GeneratedAsset } from "../models/Post";
+import { Post, Slide } from "../models/Post";
 import { InstagramService } from "../services/instagramService";
 import { exportService } from "../services/exportService";
 import { resolveRequestUser } from "../utils/authUser";
@@ -79,7 +79,7 @@ router.post("/:id/status", async (req: Request, res: Response) => {
   }
 });
 
-// POST /api/posts/:id/export - export HTML slides to images
+// POST /api/posts/:id/export - export HTML slides to images (legacy, not used by publish)
 router.post("/:id/export", async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
@@ -93,13 +93,8 @@ router.post("/:id/export", async (req: Request, res: Response) => {
       '<html><body style="background: white;"><h1>Slide 1</h1></body></html>',
       '<html><body style="background: white;"><h1>Slide 2</h1></body></html>'
     ];
-    
-    const paths = await exportService.exportHtmlToImages(id, dummyHtmlSlides);
-    
-    for (const p of paths) {
-      await GeneratedAsset.create({ postId: id, imagePath: p });
-    }
 
+    const paths = await exportService.exportHtmlToImages(id, dummyHtmlSlides);
     res.status(200).json({ message: "Export completed successfully", paths });
   } catch (error) {
     console.error("Error during export:", error);
@@ -123,23 +118,28 @@ router.post("/:id/publish", async (req: Request, res: Response) => {
 
     const user = await resolveRequestUser(req);
     if (!user || !user.instagramAccessToken || !user.instagramAccountId) {
-      return res.status(400).json({ error: "Instagram account not linked. Please configure Instagram credentials." });
+      return res.status(400).json({ error: "Instagram account not linked. Please connect Instagram first." });
     }
+
+    // Build image URLs from rendered slides.
+    // renderService saves to: assets/generated/{postId}/slide_{n}.png
+    // The static server serves /assets → <cwd>/assets, so the public URL is:
+    // {BACKEND_URL}/assets/generated/{postId}/slide_{n}.png
+    const baseUrl = (process.env.BACKEND_URL || process.env.BASE_URL || "http://localhost:4000").replace(/\/$/, "");
+    const slides = await Slide.find({ postId: id }).sort({ slideNumber: 1 });
+
+    if (slides.length === 0) {
+      return res.status(400).json({ error: "No slides found for this post. The content may still be generating." });
+    }
+
+    const imageUrls = slides.map(s =>
+      `${baseUrl}/assets/generated/${id}/slide_${s.slideNumber}.png`
+    );
+
+    console.log(`[Publish] Publishing ${imageUrls.length} slides for post ${id}`);
+    console.log(`[Publish] Image URLs:`, imageUrls);
 
     const instagramService = new InstagramService(user.instagramAccessToken, user.instagramAccountId);
-    
-    // Fetch real generated asset URLs
-    const assets = await GeneratedAsset.find({ postId: id });
-    const baseUrl = process.env.BACKEND_URL || process.env.BASE_URL || "http://localhost:4000";
-    const imageUrls = assets.map(a => {
-      const assetPart = a.imagePath.split("assets/").pop();
-      return `${baseUrl}/assets/${assetPart}`;
-    });
-    
-    if (imageUrls.length === 0) {
-      return res.status(400).json({ error: "No images found for this post. Run export first." });
-    }
-
     await instagramService.publishCarousel(imageUrls, post.caption || "");
 
     post.status = "PUBLISHED";

@@ -40,6 +40,32 @@ app.get("/health", (_req: Request, res: Response) => {
   });
 });
 
+/**
+ * GET /mobile-auth
+ * Instagram OAuth callback handler for the mobile app.
+ * 
+ * Flow:
+ * 1. Instagram redirects here with ?code=...
+ * 2. This route redirects the browser to the aiinsta:// deep link.
+ * 3. expo-web-browser's openAuthSessionAsync intercepts that deep link
+ *    and returns { type: 'success', url: 'aiinsta://auth-callback?code=...' }
+ *    to the mobile app — no native build / Universal Links required.
+ */
+app.get("/mobile-auth", (req: Request, res: Response) => {
+  const { code, error, error_reason, error_description } = req.query as Record<string, string>;
+
+  if (error || error_reason) {
+    const desc = encodeURIComponent(error_description || error_reason || error || 'oauth_error');
+    return res.redirect(`aiinsta://auth-callback?error=1&error_description=${desc}`);
+  }
+
+  if (!code) {
+    return res.redirect('aiinsta://auth-callback?error=1&error_description=no_code_returned');
+  }
+
+  return res.redirect(`aiinsta://auth-callback?code=${encodeURIComponent(code)}`);
+});
+
 app.use((_req: Request, res: Response) => {
   res.status(404).json({ error: "Route not found" });
 });

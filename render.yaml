@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: ai-integration-backend
+    env: docker
+    dockerfilePath: apps/backend/Dockerfile
+    dockerContext: .
+    plan: free
+    envVars:
+      - key: PORT
+        value: 4000
+      - key: NODE_ENV
+        value: production
+      - key: MONGODB_URI
+        sync: false # Set this to your hosted MongoDB URI (e.g. MongoDB Atlas) in Render dashboard
+      - key: JWT_SECRET
+        generateValue: true
+      - key: BACKEND_URL
+        sync: false # Set this to the backend's Render service URL once spun up (e.g. https://ai-integration-backend.onrender.com)
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: META_APP_ID
+        sync: false
+      - key: META_APP_SECRET
+        sync: false
+      - key: META_GRAPH_VERSION
+        value: v19.0

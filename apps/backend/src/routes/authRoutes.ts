@@ -76,7 +76,12 @@ router.get("/instagram/connect-url", async (req: Request, res: Response) => {
   const missing = getMissingMetaConfig();
   const redirectUri = typeof req.query.redirectUri === "string" ? req.query.redirectUri : null;
 
+  console.log("[Backend Auth Debug] /instagram/connect-url called");
+  console.log("[Backend Auth Debug] Received redirectUri from query:", redirectUri);
+  console.log("[Backend Auth Debug] Meta appId:", appId);
+
   if (missing.length > 0) {
+    console.error("[Backend Auth Debug] Missing Meta config:", missing);
     return res.status(400).json({
       error: "Meta app is not fully configured on the backend",
       missing,
@@ -101,6 +106,7 @@ router.get("/instagram/connect-url", async (req: Request, res: Response) => {
   params.set("force_reauth", "true");
 
   const url = `${instagramOauthBaseUrl}?${params.toString()}`;
+  console.log("[Backend Auth Debug] Generated Instagram OAuth URL:", url);
   
   return res.status(200).json({
     url,

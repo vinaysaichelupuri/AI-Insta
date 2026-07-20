@@ -26,9 +26,12 @@ export const InstagramCallback = () => {
 
       try {
         const redirectUri = import.meta.env.VITE_INSTAGRAM_REDIRECT_URI || `${window.location.origin}/instagram/callback`.replace(/^http:\/\/localhost/, 'https://localhost');
+        console.log("[Instagram Debug Callback] Code received:", code);
+        console.log("[Instagram Debug Callback] redirectUri used for exchange:", redirectUri);
         await exchangeInstagramCode(code, redirectUri);
         navigate("/", { replace: true });
       } catch (err: any) {
+        console.error("[Instagram Debug Callback] Exchange error:", err);
         setMessage(err.response?.data?.error || "Failed to connect Instagram account.");
       }
     };

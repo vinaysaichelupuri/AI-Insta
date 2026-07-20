@@ -39,9 +39,17 @@ export const InstagramConnectionCard = () => {
       setConnecting(true);
       setError(null);
       const redirectUri = import.meta.env.VITE_INSTAGRAM_REDIRECT_URI || `${window.location.origin}/instagram/callback`.replace(/^http:\/\/localhost/, 'https://localhost');
+      
+      console.log("[Instagram Debug] VITE_INSTAGRAM_REDIRECT_URI env:", import.meta.env.VITE_INSTAGRAM_REDIRECT_URI);
+      console.log("[Instagram Debug] Window location origin:", window.location.origin);
+      console.log("[Instagram Debug] Final redirectUri sent to backend:", redirectUri);
+
       const response = await getInstagramConnectUrl(redirectUri);
+      
+      console.log("[Instagram Debug] Generated OAuth URL from backend:", response.url);
       window.location.href = response.url;
     } catch (err: any) {
+      console.error("[Instagram Debug] Connect error:", err);
       setError(err.response?.data?.error || "Failed to start Instagram connection.");
       setConnecting(false);
     }
